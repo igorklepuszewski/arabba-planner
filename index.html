@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arabba – fiszki na jutro</title>
+<meta name="claude:search" content="Interaktywny zestaw fiszek z planami dni narciarskich w Arabbie w Dolomitach. Filtrujesz plany po poziomie i pogodzie, przypisujesz plan do dnia tygodnia i oglądasz szczegóły trasy, lunchu i godzin powrotu. Zawiera schematyczną mapę okolicy z zaznaczonymi pętlami narciarskimi. Wygląda jak tablice z oznaczeniami tras narciarskich.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rzeczowy, górski, do szybkiego wyboru wieczorem
+   IDEA: tablice z oznaczeniem tras na stoku – kolor = trudność
+   PICTURE: grzbiet Sella nad tygodniową tablicą wyboru
+   COLOUR and TYPE: śnieżna biel, niebo granat, czerwień/błękit/czerń tras, pomarańcz Sella Rondy; Barlow Condensed + Barlow
+   LAYOUT: tydzień na górze, filtry, siatka fiszek, szczegóły w panelu */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0d1420);--card:light-dark(#fff,#162133);--ink:light-dark(#0f1a2a,#e8eef6);--mut:light-dark(#566275,#9aa8bb);--line:light-dark(#dde3ec,#26344a);--sky:light-dark(#173a6b,#0a1730);--red:#d62828;--blue:#1d5fd8;--blk:light-dark(#111,#cfd6e0);--or:#f08a1c;--grn:#1a9a52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--sky);color:#fff;position:relative;overflow:hidden;padding-bottom:0}
+.hero h1{font-size:clamp(32px,5vw,52px)}
+.hero p{max-width:62ch;margin:8px 0 0;color:#d4e0f2}
+.ridge{display:block;width:100%;height:clamp(70px,10vw,120px);margin-top:14px}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <h1>Arabba, 4–9 stycznia: co robimy jutro?</h1>
+  <p>Wieczorem sprawdź prognozę wiatru i status wyciągów w aplikacji Dolomiti Superski, wybierz fiszkę na dzień i fiszkę na wieczór. Jeździmy od pierwszego wyciągu (8:30) do zamknięcia, a ostatnią godzinę zawsze spędzamy po stronie domu – Burz i Bec de Roces działają do ok. 16:30, więc po powrocie z dużej pętli jeszcze dokręcamy. Kolor paska: niebieski dla wszystkich, czerwony dla wszystkich po rozjeżdżeniu, pomarańczowy cała grupa na Sella Rondzie, czarny tylko szybka piątka, granatowy po nartach.</p>
+ </div>
+ <svg class="ridge" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 120 L0 80 L90 60 L160 72 L240 30 L300 44 L360 18 L420 40 L470 34 L520 56 L600 22 L660 10 L720 26 L780 20 L840 48 L900 40 L980 64 L1060 50 L1130 70 L1200 60 L1200 120Z" fill="#2c5591"/>
+  <path d="M0 120 L0 98 L120 84 L230 92 L340 70 L450 86 L560 74 L700 88 L820 76 L960 92 L1080 82 L1200 94 L1200 120Z" fill="var(--bg)"/>
+  <path d="M600 22 L660 10 L720 26 L690 24 L660 16 L630 26Z" fill="#fff" opacity=".85"/>
+ </svg>
+</header>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:120px}
+.day[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}
+.day small{color:var(--mut);font-size:13px}
+.day b{font-family:"Barlow Condensed";font-size:20px;line-height:1.1}
+.day .note{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.week{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.alert{margin-top:14px;padding:12px 14px;border-radius:12px;background:light-dark(#fff4e6,#2a1d0c);border:1px solid var(--or);font-size:15px}
+</style>
+<section class="band" style="padding-bottom:8px">
+ <div class="wrap">
+  <h2 style="font-size:28px;margin-bottom:12px">Plan tygodnia</h2>
+  <div class="week" id="week"></div>
+  <div class="alert" id="dayinfo"></div>
+ </div>
+</section>
+
+<style>
+.mapwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.mapbox{overflow-x:auto;border-radius:12px}
+.mapbox svg{display:block;width:100%;min-width:680px;height:auto;background:light-dark(#e9eff5,#0f1a28);border-radius:12px}
+.mapbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mapbar .chip{min-height:40px;padding:0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px;align-items:center}
+.legend svg{vertical-align:middle;margin-right:4px}
+.mapcap{margin-top:10px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font:600 15px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:light-dark(#e9eff5,#0f1a28);stroke-width:4px;stroke-linejoin:round}
+.lbl.big{font:800 20px "Barlow Condensed",sans-serif;fill:var(--mut);letter-spacing:.02em}
+.lbl.home{font-weight:800}
+</style>
+<section class="band" id="mapa" style="padding-bottom:8px">
+ <div class="wrap">
+  <h2 style="font-size:28px;margin-bottom:6px">Mapa tras</h2>
+  <p style="margin:0 0 12px;color:var(--mut)">Kliknięcie dnia w planie tygodnia od razu pokazuje tu jego trasę. Możesz też wybrać dowolną fiszkę poniżej. Mapa jest schematyczna: położenie miejsc jest przybliżone, linie pokazują kierunek i kolejność, a nie dokładny przebieg nartostrad. Na miejscu używajcie mapy w aplikacji Dolomiti Superski.</p>
+  <div class="mapwrap">
+   <div class="mapbar" id="mapbar"></div>
+   <div class="mapbox"><svg id="map" viewBox="0 0 1000 757" role="img" aria-label="Schematyczna mapa okolic Arabby z trasami wycieczek"></svg></div>
+   <div class="mapcap" id="mapcap"></div>
+   <div class="legend">
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>narty</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="currentColor" stroke-width="4" stroke-dasharray="1 6" stroke-linecap="round"/></svg>kolej / wyciąg</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="9 6"/></svg>bus / taxi / auto</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" stroke="#8a5a2b" stroke-width="4" stroke-dasharray="4 4"/></svg>konny hol</span>
+    <span><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" rx="2" fill="#f08a1c"/></svg>schronisko na lunch</span>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);padding:0 14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;text-align:left;padding:0}
+.card .open{all:unset;display:flex;flex-direction:column;cursor:pointer;flex:1}.card .open:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 14px 8px;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--or);margin:0}
+.card.done{opacity:.7}.card.done h3{text-decoration:line-through}
+.empty{grid-column:1/-1;color:var(--mut);padding:24px 0}
+.card .top{display:flex;gap:10px;align-items:center;padding:12px 14px;color:#fff}
+.card .code{font-family:"Barlow Condensed";font-weight:800;font-size:22px;background:rgba(255,255,255,.18);border-radius:8px;padding:0 8px}
+.card h3{font-size:21px}
+.card .body{padding:12px 14px;display:grid;gap:6px;font-size:15px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);margin:0 4px 4px 0;color:var(--mut)}
+.lv-all{background:var(--blue)}.lv-red{background:var(--red)}.lv-fast{background:#111}.lv-sr{background:var(--or)}.lv-off{background:var(--grn)}.lv-eve{background:#2c4a86}
+</style>
+<section class="band" style="padding-top:12px">
+ <div class="wrap">
+  <h2 style="font-size:28px;margin-bottom:12px">Stos fiszek</h2><p style="margin:-4px 0 12px;color:var(--mut)">F – dzień na nartach, P – po nartach. Kliknij fiszkę, żeby zobaczyć szczegóły i przypisać ją do dnia. Po wszystkim odhacz „Już zrobione” – fiszka przejdzie do osobnej zakładki.</p>
+  <div class="bar" id="filters"></div>
+  <div class="grid" id="grid"></div>
+ </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
+.dlg.open{display:flex}
+.panel{background:var(--card);color:var(--ink);border-radius:16px;max-width:760px;width:100%;overflow:hidden}
+.panel .top{padding:18px 20px;color:#fff;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.panel h3{font-size:clamp(26px,4vw,34px)}
+.panel .x{background:rgba(255,255,255,.2);border:0;color:#fff;width:44px;flex:none}
+.panel dl{margin:0;padding:16px 20px 20px;display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px 16px}
+.panel dt{font-weight:600;color:var(--mut)}.panel dd{margin:0}
+.panel ol{margin:0;padding-left:1.2em}
+.assign{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 20px}
+.assign button{background:var(--bg);border:1px solid var(--line);padding:0 12px}
+@media(max-width:600px){.panel dl{grid-template-columns:1fr}.panel dt{margin-top:6px}}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+
+<style>
+.foot{font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+.foot a{color:inherit}
+</style>
+<footer class="band foot">
+ <div class="wrap">
+  <p>Godziny wyciągów (Burz 8:30–16:30, Porta Vescovo 8:30–16:00, Marmolada 8:40–16:00, Lagazuoi 9:00–16:40) i ceny dotyczą sezonu 2026/27 według stron operatorów, ale mogą się zmienić: sprawdź je w aplikacji dzień wcześniej. Taxi i dopłaty są orientacyjne. Wybory dni zapisują się tylko w tej przeglądarce.</p>
+  <p>Źródła: <a href="https://www.dolomitisuperski.com/en/widgets/Arabba/lifts">Dolomiti Superski – wyciągi Arabba</a> · <a href="https://www.funiviemarmolada.com/cosa-fare-in-inverno/orari-e-prezzi/">Funivie Marmolada</a> · <a href="https://lagazuoi.it/IT/pTer39-Collegamento-con-la-Val-Badia-servizio-taxi-e-traino-cavalli">Lagazuoi – taxi i konny hol</a> · <a href="https://funiviearabba.it/le-piste-nere-di-arabba/">Funivie Arabba – czarne trasy</a> · <a href="https://bestmountain.eu/en/sella-ronda/">Sella Ronda – godziny i czasy</a></p>
+ </div>
+</footer>
+
+<script>
+{
+const C=[
+{id:'F1',n:'Rozgrzewka u domu: Burz – Bec de Roces – Campolongo',lv:'all',w:'any',who:'Wszyscy. Dzień przyjazdu spóźnionego auta.',start:'8:45 kanapa Burz (od 8:30). Spóźnione auto: start 10:00–10:30, dołącza na lunch.',steps:['Burz → kilka przejazdów łatwą Avoie (22)','Le Pale → czerwona Bec de Roces (27)','Czerwona Campolongo (29) do przełęczy i kanapa z powrotem, powtórki','Po 11:00 szybcy: czarna Burz (21) i Savinè; reszta: Cherz 1/2 na słonecznej stronie'],time:'Pełny dzień 8:30–16:30; późne auto od ok. 10:30',lunch:'12:30 Rifugio Bec de Roces (stolik dla 7: +39 0436 79193) albo Rifugio Burz',miss:'Kawa w Rifugio Burz z widokiem na Sellę',risk:'Rano twardo na Savinè – słabsi tam dopiero po 12:00',back:'Do domu do 16:30',cost:'Brak'},
+{id:'F2',n:'Porta Vescovo: czarne Arabby',lv:'fast',w:'stable',who:'Tylko szybka piątka. Bambicy robią w tym czasie F1 albo F13.',start:'8:15 wyjście, kolej Porta Vescovo od 8:30 – świeży ratrak',steps:['Porta Vescovo (2478 m) → Fodoma (3): ok. 2,7 km, ściana ok. 500 m przy ~55%','Sourasass i Variante Ornella','Ornella/Salere „na odpoczynek”','Po 11:00 Arabba Fly na stronę Burz → czarna Burz'],time:'Rano czarne, po 11:00 strona Burz do zamknięcia',lunch:'Rifugio Burz albo Plan Boè – spotkanie z bambikami',miss:'Pierwszy zjazd Fodomą po ratraku, widok na Marmoladę',risk:'Lód i muldy w ciągu dnia; silny wiatr może zatrzymać kolej → F11',back:'Porta Vescovo do 16:00, Burz do 16:30',cost:'Brak'},
+{id:'F3',n:'Sella Ronda pomarańczowa (zgodnie z zegarem)',lv:'sr',w:'stable',who:'Cała grupa. Bambicy jeżdżący równolegle po czerwonych dadzą radę.',start:'8:30 z domu na stronę Portados/Fodom, pierwszy wyciąg najpóźniej o 9:00',steps:['Pomarańczowe tablice „Sellaronda”','Arabba → Passo Pordoi (kawa w Rifugio Fodom)','Zjazdy do Val di Fassa → Passo Sella','Plan de Gralba / Selva → Dantercepies → Passo Gardena','Colfosco → Corvara → Passo Campolongo → Bec de Roces → pod dom'],time:'Ok. 6 h z przerwami, ok. 23 km zjazdów i 21 km wyciągów',lunch:'12:30–13:00 przy trasie w rejonie Passo Gardena/Colfosco, bez zbaczania',miss:'Zdjęcie grupowe na Pordoi z Marmoladą w tle; Sassolungo z Passo Sella',risk:'Punkty kontrolne: 14:00 Selva albo dalej, 15:30 Passo Campolongo. O 14:30 dopiero w Selvie → taxi. Zapiszcie numer taxi, miejcie gotówkę.',back:'Campolongo najpóźniej 15:30, potem dokręcanie na Bec de Roces/Burz do ok. 16:30',cost:'0 €; awaryjne taxi ok. 50–75 € za kurs (dane z forów)'},
+{id:'F4',n:'Sella Ronda zielona (przeciwnie do zegara)',lv:'fast',w:'stable',who:'Szybcy, jako drugie okrążenie. Bambicy mogą, ale nie muszą.',start:'8:30 Burz',steps:['Zielone tablice: Burz → Bec de Roces → Campolongo → Corvara','Colfosco → Passo Gardena → stromy zjazd do Selvy (albo w dół gondolą)','Ciampinoi → Plan de Gralba → Passo Sella → Canazei','Pordoi → zjazd do Arabby → Arabba Fly do domu','Bonus: Gran Risa w La Villi po drodze'],time:'Ok. 6 h',lunch:'Rejon Passo Sella / Lupo Bianco albo późno Rifugio Fodom na Pordoi',miss:'Gran Risa – trasa Pucharu Świata',risk:'Długi czerwony zjazd z Pordoi na zmęczonych nogach',back:'Passo Pordoi najpóźniej 15:30',cost:'Brak'},
+{id:'F5',n:'Marmolada: Punta Rocca, muzeum i La Bellunese',lv:'red',w:'sun',who:'Wszyscy. Bambicy po Sella Rondzie zjadą Bellunese, jeśli śnieg nie jest lodowy.',start:'8:30 strona Porta Vescovo / gondola Pescoi',steps:['Pescoi → Passo Padon → czerwona Padon do Fedaii → Malga Ciapela (ok. 40 min, 3 wyciągi)','Kolej: Malga Ciapela → Serauta (muzeum Wielkiej Wojny, 30–45 min) → Punta Rocca 3265 m','La Bellunese: 12 km i ok. 1800 m w dół do Malga Ciapela','Powrót przez Padon do Arabby'],time:'Cały dzień; ostatni wjazd na Punta Rocca przed 13:30',lunch:'Rifugio Padon (widok na lodowiec) albo pizzeria La Cianel przy Bellunese',miss:'Taras na Punta Rocca, muzeum na 3000 m',risk:'Wymaga słońca i braku wiatru – rano sprawdź webcam funiviemarmolada.com. Górna ściana bywa twarda rano: zjazd ok. 11:30–12:30, w razie lodu w dół koleją. Na Bellunese nie ma wyciągów pośrednich.',back:'Przy wyciągach Padon w stronę Arabby najpóźniej 15:15–15:30; ostatnie zjazdy po stronie Porta Vescovo/Arabby',cost:'0 € w skipassie; ewentualny bilet na zjazd koleją (28 € w jedną stronę) i muzeum'},
+{id:'F6',n:'Lagazuoi + Hidden Valley z konnym holem',lv:'red',w:'stable',who:'Wszyscy. Armentarola jest długa, ale technicznie umiarkowana.',start:'8:45 Burz',steps:['Burz → Bec de Roces → Campolongo → Corvara','Pralongià / Piz Sorega → San Cassiano → Armentarola','Taxi-bus Hotel Armentarola → Passo Falzarego (ok. 20 min)','Kolej Lagazuoi (2752 m) → trasa Armentarola przez Hidden Valley pod Rifugio Scotoni','Konny hol do wyciągów San Cassiano → Pralongià → Corvara → Campolongo → dom'],time:'Cały dzień; na Lagazuoi wjeżdżacie najpóźniej 13:30',lunch:'Rifugio Lagazuoi na górze albo Rifugio Scotoni na trasie',miss:'Panorama z Lagazuoi, lodospady w dolinie, konie norickie',risk:'Kolejki do taxi i holu; hol stoi w zamieć → taxi do San Cassiano',back:'Campolongo przed 16:00, potem do zamknięcia na Bec de Roces/Burz',cost:'Taxi-bus 8 €/os. (min. 40 €), hol 5 €/os. – gotówka'},
+{id:'F7',n:'Pełny Giro della Grande Guerra',lv:'fast',w:'sun',who:'Szybka piątka. Bambicy tylko wtedy, gdy Sella Ronda poszła gładko i mają siły.',start:'8:00 wyjście, pierwszy wyciąg 8:30',steps:['Padon → Bellunese do Malga Ciapela','Bus/taxi do Alleghe → Civetta do Pescul','Skibus Pescul–Fedare → Averau / Cinque Torri','Shuttle na Passo Falzarego → Lagazuoi → Armentarola → konie','San Cassiano → Pralongià → Corvara → Campolongo → Arabba'],time:'8:00–16:30, 78–100 km łącznie (25–41 km na nartach)',lunch:'Szybko w Rifugio Averau (Cinque Torri)',miss:'Okopy z I wojny na Cinque Torri',risk:'Każdy transfer to kolejka. Po 13:30 na Lagazuoi → ryzyko powrotu taxi z Corvary',back:'Campolongo przed 16:00',cost:'Kilkanaście–kilkadziesiąt € na transfery + hol 5 €'},
+{id:'F8',n:'Alta Badia na luzie',lv:'all',w:'any',who:'Wszyscy. Najlepszy dzień dla bambików na ćwiczenie skrętu ciętego na szerokich trasach.',start:'9:00 Burz',steps:['Burz → Bec de Roces → Campolongo → Corvara','Płaskowyż Pralongià: pętle niebieskich i łatwych czerwonych','San Cassiano / La Villa','Szybcy: 2–3 razy Gran Risa','Powrót przez Corvarę i Campolongo'],time:'Cały dzień w spokojnym tempie',lunch:'Wspólnie w rejonie Pralongià',miss:'Panorama Sella i Sassongher z płaskowyżu',risk:'Niewielkie',back:'Campolongo najpóźniej 15:30, potem do zamknięcia na Bec de Roces/Burz',cost:'Brak'},
+{id:'F9',n:'Val di Fassa: Pordoi – Belvedere – Canazei',lv:'red',w:'stable',who:'Wszyscy. „Pół Sella Rondy” bez presji czasu.',start:'9:00 strona Portados/Fodom',steps:['Gondola na Passo Pordoi','Zjazdy do Belvedere/Canazei, pętle na Belvedere','Powrót na Pordoi → zjazd do Arabby → Arabba Fly'],time:'Cały dzień',lunch:'Rifugio Fodom (Pordoi) albo schroniska na Belvedere',miss:'Kolej Sass Pordoi jako punkt widokowy (zjazd tylko poza trasą)',risk:'Wiatr na przełęczy',back:'Pordoi najpóźniej 15:30, potem Porta Vescovo/Arabba do zamknięcia',cost:'Brak'},
+{id:'F10',n:'Val Gardena: Ciampinoi, ewentualnie Seceda',lv:'fast',w:'stable',who:'Szybcy. Dla bambików to za długi dodatek do pętli.',start:'8:30, inaczej nie próbujcie',steps:['Sella Ronda do Selvy','Ciampinoi (rejon trasy Saslong)','Opcja: przez Ortisei na Secedę (+1,5–2 h)','Powrót pętlą'],time:'Cały dzień',lunch:'W Val Gardenie',miss:'Seceda przy dobrej widoczności',risk:'Twarda reguła: 15:30 na ostatniej przełęczy',back:'Ostatnia przełęcz 15:30',cost:'Ewentualne autobusy w dolinie'},
+{id:'F11',n:'Wiatr albo mgła: niższe wyciągi',lv:'all',w:'bad',who:'Wszyscy.',start:'9:30 Burz',steps:['Zostajecie po stronie Burz – Bec de Roces – Campolongo – Corvara','Pętle Le Pale / Campolongo, Pralongià jeśli jest widoczność','Jeździcie do zamknięcia; w południe sprawdźcie w aplikacji, czy ruszyły Porta Vescovo i Pordoi – wtedy po lunchu przenosicie się wyżej'],time:'Cały dzień 8:30–16:30',lunch:'Plan Boè (ciepła stuba)',miss:'—',risk:'Nie zaczynajcie Sella Rondy, jeśli po południu ma wiać',back:'Burz do ok. 16:30',cost:'Brak'},
+{id:'F12',n:'Dzień bez nart',lv:'off',w:'bad',who:'Tylko gdy wiatr zamknie prawie wszystko – inaczej F11.',start:'Późne śniadanie',steps:['Spacer wyznaczoną trasą pieszą do Rifugio Burz/Plan Boè albo wjazd pieszy na Porta Vescovo','Cortina d’Ampezzo autem przez Passo Falzarego (ok. 1 h)','Wąwóz Serrai di Sottoguda (sprawdź dostępność zimą)','Sauna/spa w hotelu (zapytaj o wejście dla gości z zewnątrz), lodowisko, skutery śnieżne'],time:'Dowolnie',lunch:'W Cortinie albo w schronisku',miss:'Kolacja w schronisku ze zjazdem na sankach (sprawdź dni)',risk:'Łańcuchy przy opadach na przełęczach',back:'—',cost:'Zależnie od atrakcji'},
+{id:'F13',n:'Krótki trening carvingu z kolegą',lv:'all',w:'any',who:'Bambicy + doświadczona osoba z ekipy na 45 minut, potem ona jedzie z szybkimi. Bez instruktora.',start:'9:00 Burz, pusta szeroka trasa: Avoie albo górna część Campolongo',steps:['Ćwiczący: tylko jedna rzecz naraz, bez wykładów – pokaż raz, potem oni jadą 3–4 razy','„Tory kolejowe”: na łagodnym stoku same kolana i kostki kładą narty na krawędź, dwie cienkie kreski w śniegu zamiast szerokiego ześlizgu','Nacisk na zewnętrzną nartę, ręce przed sobą jak przy niesieniu tacy','„Jedź w moim śladzie”: kolega jedzie wolno długimi łukami, oni dokładnie po jego śladzie','Nagrajcie telefonem po 2 skręty każdego – obejrzyjcie przy lunchu, to mówi więcej niż tłumaczenie','Reszta dnia: samodzielne powtórki na Campolongo/Cherz 2, sprawdzanie śladów po każdym zjeździe'],time:'45 min z kolegą + powtórki w swoim tempie',lunch:'11:30 Rifugio Burz albo 12:30 Bec de Roces z grupą',miss:'Pierwsze czyste kreski w śniegu zamiast ześlizgu',risk:'Carving ćwiczcie na łagodnym i pustym – na stromym i w tłumie (6.01!) wracają do zwykłego skrętu. Gdy kolega się niecierpliwi, kończycie sesję, nie ciągniecie jej.',back:'Do 16:30',cost:'Brak'},
+{id:'F14',n:'Porta Vescovo czerwonymi: Ornella i Salere',lv:'red',w:'stable',who:'Bambicy, od 3. dnia, za kimś z szybkiej piątki, kto zna drogę. Szybcy w międzyczasie: Fodoma.',start:'9:00 kolej Porta Vescovo – jedź zaraz po ratraku, przed 10:30',steps:['Wjazd koleją na Porta Vescovo (2478 m), chwila na panoramę Marmolady','Na górze uwaga: obok startują czarne Fodoma i Sourasass – jedziesz za przewodnikiem na czerwoną','Górna ściana: szerokie skręty w poprzek stoku, kontrola prędkości; za stromo → ześlizg bokiem, bez wstydu','Niżej trasa łagodnieje – tu można luźniej i spróbować carvingu','Dobrze poszło? Od razu drugi zjazd, póki stok jest równy (ok. 20 min na pętlę)','Potem Arabba Fly na stronę Burz i spokojniejsze trasy'],time:'Rano, potem do zamknięcia na stronie Burz',lunch:'Rifugio Burz albo Plan Boè z resztą',miss:'Widok z Porta Vescovo na lodowiec Marmolady',risk:'Stok północny: słońce go nie zmiękcza, rano twardo, po południu muldy na twardym – nie jedź tu późno. Silny wiatr zatrzymuje kolej → F1 albo F11.',back:'Kolej Porta Vescovo do 16:00',cost:'Brak'},
+{id:'F15',n:'Wypad autem na Kronplatz (Plan de Corones)',lv:'red',w:'stable',who:'Wszyscy. Odmiana po Sella Rondzie: szerokie, długie, ratrakowane trasy, w Dolomiti Superski.',start:'8:00 autem przez Passo Campolongo i Val Badię do stacji dolnej (ok. 1 h – sprawdź w nawigacji i stan przełęczy)',steps:['Gondola na szczyt Kronplatz (ok. 2275 m)','Rozjeżdżenie na szerokich czerwonych po słonecznej stronie','Szybcy: najdłuższe i najbardziej strome trasy góry','Na szczycie: dzwon pokoju Concordia i Messner Mountain Museum Corones','Powrót autem przed zmrokiem'],time:'Cały dzień z dojazdem',lunch:'Na szczycie Kronplatz – kilka restauracji przy górnej stacji',miss:'Panorama 360° z Kronplatz, MMM Corones',risk:'Przełęcz Campolongo przy opadach: łańcuchy w aucie. Przy 7 osobach i jednym aucie mniej – zaplanuj, kto jedzie którym.',back:'Wyjazd z parkingu do 16:30',cost:'Paliwo; muzeum płatne osobno'},
+{id:'F16',n:'Ostatni dzień: best of do zamknięcia',lv:'all',w:'any',who:'Wszyscy. Na sobotę – blisko domu, bo w niedzielę wyjazd ok. 7:00.',start:'8:30 Burz – pierwsze, najlepsze godziny na ulubione trasy',steps:['Każdy wybiera jedną ulubioną trasę tygodnia – robicie je po kolei razem','Bambicy: zjazd „egzaminacyjny” na trasie, która w poniedziałek straszyła','Zdjęcie grupowe na Bec de Roces albo Porta Vescovo','Jeździcie do zamknięcia; pakowanie wieczorem (fiszka P4)'],time:'8:30–16:30',lunch:'Wspólny, w ulubionym schronisku tygodnia',miss:'Porównanie nagrań carvingu z wtorku i soboty',risk:'Nie zaczynajcie niczego dalekiego, żeby nie skończyć w taxi; wcześnie spać przed 10–12 h jazdy',back:'Burz do ok. 16:30',cost:'Brak'},
+{id:'P1',n:'Après-ski w Arabbie',lv:'eve',w:'any',who:'Wszyscy, prosto ze stoku.',start:'16:30 po ostatnim zjeździe, w butach narciarskich',steps:['Bar Peter (Via Mesdì 58) – après codziennie ok. 15:30–19:00, zdążycie po zamknięciu','Bar Heidi – bombardino (ajerkoniak z brandy i bitą śmietaną)','Spokojniej: Stube Bar albo Plan Boè na stoku przed ostatnim łatwym zjazdem do wsi','Ok. 18:30 do domu: prysznic, kolacja (P4) albo pizzeria w Arabbie'],time:'16:30–18:30',lunch:'—',miss:'Bombardino po Sella Rondzie',risk:'Po alkoholu nie wsiadaj na narty – na stokach we Włoszech są kontrole trzeźwości',back:'—',cost:'Według rachunku'},
+{id:'P2',n:'Kolacja w schronisku i zjazd na sankach',lv:'eve',w:'any',who:'Wszyscy. Najlepsza po dniu z Marmoladą albo jako wieczór pożegnalny.',start:'Rezerwacja dzień wcześniej, zbiórka ok. 18:30',steps:['Zadzwońcie do Rifugio Burz, Plan Boè albo Bec de Roces i zapytajcie o kolację wieczorną dla 7 osób i transport w górę (skuter/ratrak) – oferty zmieniają się co sezon','Kolacja ladyńska: casunziei, canederli, polenta z gulaszem, strudel','Powrót sankami albo pieszo przy czołówkach, jeśli schronisko to organizuje'],time:'18:30–22:00',lunch:'—',miss:'Gwiazdy nad Sellą',risk:'Sanki po winie to realne ryzyko urazu – zjeżdżajcie spokojnie, w kaskach. Brak oferty w danym dniu → P5.',back:'—',cost:'Kolacja + ewentualny transport'},
+{id:'P3',n:'Sauna i regeneracja w spa',lv:'eve',w:'any',who:'Wszyscy, zwłaszcza po Sella Rondzie albo Giro.',start:'17:00, po telefonie z rana',steps:['Zadzwońcie do hoteli w Arabbie ze spa (np. Sport Hotel Arabba – jacuzzi, sauna fińska, łaźnia parowa) i zapytajcie o wejście dla gości z zewnątrz','1,5–2 h: sauna, schłodzenie, odpoczynek, dużo wody','Lekka kolacja i wcześnie spać'],time:'17:00–19:30',lunch:'—',miss:'Nogi gotowe na kolejny pełny dzień',risk:'Nie łączcie sauny z alkoholem; przy zakwasach krótsze sesje',back:'—',cost:'Wejście do spa według cennika hotelu'},
+{id:'P4',n:'Wieczór w domu: kolacja i odprawa na jutro',lv:'eve',w:'any',who:'Wszyscy. Domyślny wieczór, zwłaszcza pierwszy (po nocnym przyjeździe) i ostatni (pakowanie).',start:'Zakupy w sklepie w Arabbie po nartach',steps:['Dyżur kuchenny na zmianę: 2 osoby gotują, reszta sprząta','Suszenie butów i rękawic, sprawdzenie nart','Odprawa 10 min: prognoza wiatru na 2500–3000 m, status wyciągów w aplikacji, wybór fiszki na jutro','Bambicy: oglądanie nagrań carvingu z dnia','Ostatni wieczór: pakowanie aut, pobudka przed 6:30'],time:'Wieczór',lunch:'—',miss:'Wspólne wybieranie jutrzejszej fiszki',risk:'—',back:'—',cost:'Zakupy spożywcze'},
+{id:'P5',n:'Kolacja na mieście: Arabba albo Corvara',lv:'eve',w:'any',who:'Wszyscy, gdy nikt nie chce gotować.',start:'19:00, rezerwacja stolika dla 7 osób rano',steps:['Arabba: pizzeria albo restauracja hotelowa w centrum – pieszo','Corvara (ok. 20 min autem przez Passo Campolongo): większy wybór restauracji i spacer po wsi','Ktoś nie pije i prowadzi przez przełęcz – zimą po zmroku tylko z łańcuchami w aucie'],time:'19:00–22:00',lunch:'—',miss:'Kuchnia ladyńska poza schroniskiem',risk:'Przełęcz po zmroku przy opadach → zostańcie w Arabbie; 6.01 (Epifania) wszystko pełne, rezerwujcie',back:'—',cost:'Według rachunku'},
+{id:'P6',n:'Spokojny wieczór regeneracyjny',lv:'eve',w:'any',who:'Każdy, komu nogi mówią dość – można rozdzielić grupę.',start:'Od razu po nartach',steps:['15 min rozciągania: łydki, uda, biodra, plecy','Prysznic, jedzenie z dużą ilością węglowodanów, picie wody','Krótki spacer po wsi zamiast baru','Spać przed 22:30 – następny dzień od 8:30 do zamknięcia'],time:'Wieczór',lunch:'—',miss:'Świeże nogi rano',risk:'—',back:'—',cost:'Brak'}
+];
+const DAYS=[
+{d:'Pon 4.01',def:'F1',ev:'P4',note:'Spóźnione auto dojeżdża w nocy – śpią, startują ok. 10:30, dołączają na lunch.'},
+{d:'Wt 5.01',def:'F8',ev:'P1',note:'Łagodna Alta Badia; na Pralongià bambicy mogą zrobić pierwsze „tory kolejowe”.'},
+{d:'Śr 6.01',def:'F13',ev:'P3',note:'Epifania, tłumy: start 8:30, lunch 11:30, bez wielkich pętli. Rano 45 min treningu z kolegą, potem on z szybkimi na F2. Druga opcja dla bambików: F14 – pierwszy zjazd z Porta Vescovo.'},
+{d:'Czw 7.01',def:'F3',ev:'P1',note:'Sella Ronda razem – święta się kończą.'},
+{d:'Pt 8.01',def:'F5',ev:'P2',note:'Marmolada przy słońcu i braku wiatru; inaczej zamień z sobotą.'},
+{d:'Sob 9.01',def:'F6',ev:'P4',note:'Propozycja: F6 – Lagazuoi + Hidden Valley dla całej grupy. Zamienniki: szybka piątka może zamiast tego zrobić pełne Giro della Grande Guerra (F7), a jeśli przed niedzielnym powrotem wolicie zostać blisko domu – F16 (best of do zamknięcia).'}
+];
+const LV={all:['lv-all','Dla wszystkich'],red:['lv-red','Wszyscy po rozjeżdżeniu'],sr:['lv-sr','Cała grupa'],fast:['lv-fast','Szybka piątka'],off:['lv-off','Bez nart'],eve:['lv-eve','Po nartach']};
+const W={any:'Każda pogoda',sun:'Słońce, bez wiatru',stable:'Stabilnie, bez silnego wiatru',bad:'Na złą pogodę'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let plan={};try{plan=JSON.parse(localStorage.getItem('arabba-plan')||'{}')}catch(e){}
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('arabba-done')||'[]'))}catch(e){}
+const saveDone=()=>{try{localStorage.setItem('arabba-done',JSON.stringify([...done]))}catch(e){}};
+const save=()=>{try{localStorage.setItem('arabba-plan',JSON.stringify(plan))}catch(e){}};
+const pick=i=>plan[i]||DAYS[i].def;const pickE=i=>plan['e'+i]||DAYS[i].ev;
+let sel=0,flt='all';
+const get=id=>C.find(c=>c.id===id);
+function renderWeek(){
+ document.getElementById('week').innerHTML=DAYS.map((x,i)=>{const c=get(pick(i));const e=get(pickE(i));return `<button class="day" data-i="${i}" aria-pressed="${i===sel}"><small>${x.d}</small><b>${c.id} · ${esc(c.n)}${done.has(c.id)?' ✓':''}</b><span class="note">Wieczór: ${e.id} · ${esc(e.n)}${done.has(e.id)?' ✓':''}</span><span class="note">${plan[i]||plan['e'+i]?'Twój wybór':'Propozycja'}</span></button>`}).join('');
+ const c=get(pick(sel)),ce=get(pickE(sel));
+ document.getElementById('dayinfo').innerHTML=`<b>${DAYS[sel].d}:</b> ${esc(DAYS[sel].note)} <button class="chip" data-open="${c.id}" style="margin-left:6px">Pokaż ${c.id}</button> <button class="chip" data-open="${ce.id}">Wieczór ${ce.id}</button>${plan[sel]||plan['e'+sel]?` <button class="chip" data-reset="${sel}">Wróć do propozycji</button>`:''}`;
+}
+const F=[['all','Wszystkie'],['weak','OK dla bambików'],['fast','Tylko szybcy'],['sun','Na słońce'],['bad','Na wiatr/mgłę'],['eve','Po nartach'],['done','Już zrobione']];
+function renderFilters(){document.getElementById('filters').innerHTML=F.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k===flt}">${l}${k==='done'?` (${done.size})`:''}</button>`).join('')}
+function ok(c){if(flt==='eve')return c.lv==='eve';if(c.lv==='eve')return flt==='all';return flt==='all'||(flt==='weak'&&c.lv!=='fast')||(flt==='fast'&&c.lv==='fast')||(flt==='sun'&&(c.w==='sun'||c.w==='stable'))||(flt==='bad'&&(c.w==='bad'||c.w==='any'))}
+function renderGrid(){
+ const L=C.filter(c=>flt==='done'?done.has(c.id):!done.has(c.id)&&ok(c));
+ document.getElementById('grid').innerHTML=L.length?L.map(c=>`<article class="card${done.has(c.id)?' done':''}"><button class="open" data-open="${c.id}"><div class="top ${LV[c.lv][0]}"><span class="code">${c.id}</span><h3>${esc(c.n)}</h3></div><div class="body"><div><span class="tag">${LV[c.lv][1]}</span><span class="tag">${W[c.w]}</span></div><div>${esc(c.who)}</div><div style="color:var(--mut)">Start: ${esc(c.start)}</div></div></button><label class="chk"><input type="checkbox" data-done="${c.id}"${done.has(c.id)?' checked':''}> Już zrobione</label></article>`).join(''):`<p class="empty">${flt==='done'?'Jeszcze nic nie odhaczone. Zaznacz „Już zrobione” na fiszce po powrocie ze stoku.':'Wszystko z tej kategorii już zrobione – zajrzyj do zakładki „Już zrobione”.'}</p>`;
+}
+function open(id){
+ const c=get(id),p=document.getElementById('panel');
+ p.innerHTML=`<div class="top ${LV[c.lv][0]}"><div><span class="code" style="font-family:Barlow Condensed;font-weight:800">${c.id} · ${LV[c.lv][1]} · ${W[c.w]}</span><h3>${esc(c.n)}</h3></div><button class="x" id="x" aria-label="Zamknij">✕</button></div>
+ <dl><dt>Dla kogo</dt><dd>${esc(c.who)}</dd><dt>Start</dt><dd>${esc(c.start)}</dd><dt>Przebieg</dt><dd><ol>${c.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></dd><dt>Czas</dt><dd>${esc(c.time)}</dd><dt>Lunch</dt><dd>${esc(c.lunch)}</dd><dt>Nie przegap</dt><dd>${esc(c.miss)}</dd><dt>Ryzyka, plan B</dt><dd>${esc(c.risk)}</dd><dt>Ostatni powrót</dt><dd>${esc(c.back)}</dd><dt>Koszty</dt><dd>${esc(c.cost)}</dd></dl>
+ <div class="assign">${RT[c.id]?`<button data-map="${c.id}" data-go="1">Pokaż na mapie</button>`:''}<label class="chk" style="padding:0;width:100%"><input type="checkbox" data-done="${c.id}"${done.has(c.id)?' checked':''}> Już zrobione</label><span style="align-self:center;color:var(--mut)">Ustaw na:</span>${DAYS.map((d,i)=>`<button data-set="${i}" data-id="${c.id}">${d.d}${(c.lv==='eve'?pickE(i):pick(i))===c.id?' ✓':''}</button>`).join('')}</div>`;
+ document.getElementById('dlg').classList.add('open');document.getElementById('x').focus();
+}
+const close=()=>document.getElementById('dlg').classList.remove('open');
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');
+ if(e.target.id==='dlg'){close();return}
+ if(!t&&e.target.closest('path[data-map]')){mapSel=e.target.closest('path').dataset.map;renderMap();return}
+ if(!t)return;
+ if(t.dataset.map){close();mapSel=t.dataset.map;renderMap();if(t.dataset.go)document.getElementById('mapa').scrollIntoView({behavior:'smooth'});return}
+ if(t.id==='x')close();
+ else if(t.dataset.i){sel=+t.dataset.i;renderWeek();syncMap()}
+ else if(t.dataset.f){flt=t.dataset.f;renderFilters();renderGrid()}
+ else if(t.dataset.open)open(t.dataset.open);
+ else if(t.dataset.reset){delete plan[t.dataset.reset];delete plan['e'+t.dataset.reset];save();renderWeek();syncMap()}
+ else if(t.dataset.set){const i=+t.dataset.set,id=t.dataset.id,ev=get(id).lv==='eve',k=ev?'e'+i:i;if(id===(ev?DAYS[i].ev:DAYS[i].def))delete plan[k];else plan[k]=id;save();sel=i;renderWeek();syncMap();open(t.dataset.id)}
+});
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.done;if(!id)return;if(e.target.checked)done.add(id);else done.delete(id);saveDone();for(const x of document.querySelectorAll(`[data-done="${id}"]`))x.checked=e.target.checked;renderWeek();renderFilters();renderGrid()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const MP={Arabba:[46.497,11.874],BecDeRoces:[46.512,11.857],Campolongo:[46.519,11.874],Corvara:[46.549,11.873],Colfosco:[46.555,11.851],Gardena:[46.550,11.806],Dantercepies:[46.560,11.785],Selva:[46.556,11.762],Ciampinoi:[46.540,11.766],Gralba:[46.531,11.776],Sella:[46.508,11.765],Belvedere:[46.488,11.786],Canazei:[46.476,11.770],Pordoi:[46.487,11.812],PortaVescovo:[46.479,11.870],Padon:[46.468,11.887],Fedaia:[46.459,11.868],Serauta:[46.437,11.876],PuntaRocca:[46.435,11.856],MalgaCiapela:[46.424,11.910],Pralongia:[46.543,11.905],Sorega:[46.558,11.920],SanCassiano:[46.570,11.932],LaVilla:[46.587,11.903],Armentarola:[46.556,11.955],Scotoni:[46.542,11.990],Falzarego:[46.519,12.010],Lagazuoi:[46.528,12.007],CinqueTorri:[46.510,12.053],Fedare:[46.466,12.052],Pescul:[46.433,12.078],Alleghe:[46.407,12.022],Seceda:[46.600,11.725],Kron:[46.618,11.935]};
+const LB=[['Arabba','Arabba – dom, Burz',12,-12,'start','home'],['BecDeRoces','Rif. Bec de Roces',-10,18,'end'],['Campolongo','Passo Campolongo',12,5,'start'],['Corvara','Corvara',12,5,'start'],['Colfosco','Colfosco',0,-14,'middle'],['Gardena','Passo Gardena',0,-14,'middle'],['Selva','Selva',-10,-8,'end'],['Ciampinoi','Ciampinoi',-10,5,'end'],['Sella','Passo Sella',-10,5,'end'],['Belvedere','Belvedere',-8,-10,'end'],['Canazei','Canazei',-10,16,'end'],['Pordoi','Passo Pordoi, Rif. Fodom',0,24,'middle'],['PortaVescovo','Porta Vescovo',12,5,'start'],['Padon','Rif. Padon',12,5,'start'],['Fedaia','Passo Fedaia, La Cianel',-10,5,'end'],['PuntaRocca','Punta Rocca 3265 m',-10,16,'end'],['Serauta','Serauta – muzeum',12,16,'start'],['MalgaCiapela','Malga Ciapela',12,5,'start'],['Pralongia','Pralongià',12,5,'start'],['SanCassiano','San Cassiano',12,-4,'start'],['LaVilla','La Villa – Gran Risa',-10,-6,'end'],['Armentarola','Armentarola',12,5,'start'],['Scotoni','Rif. Scotoni',10,16,'start'],['Falzarego','Passo Falzarego',12,14,'start'],['Lagazuoi','Lagazuoi 2752 m',12,-6,'start'],['CinqueTorri','Cinque Torri, Rif. Averau',-8,22,'middle'],['Fedare','Fedare',12,5,'start'],['Pescul','Pescul',-10,16,'end'],['Alleghe','Alleghe',12,5,'start'],['Seceda','Seceda',12,5,'start'],['Kron','↑ Kronplatz (autem ok. 1 h)',12,18,'start']];
+const LUNCH=['BecDeRoces','Padon','Pordoi','Lagazuoi','Scotoni','Fedaia','CinqueTorri','Pralongia'];
+const XY=k=>{const[a,o]=MP[k];return[(o-11.66)/0.44*1000,(46.62-a)/0.23*757]};
+const pts=ks=>ks.map(XY);
+const RC={F1:'#1d5fd8',F2:'#111',F3:'#f08a1c',F4:'#1a9a52',F5:'#d62828',F6:'#1d5fd8',F7:'#5b6b80',F8:'#1d8fd8',F9:'#c2185b',F10:'#6d4c41',F11:'#607d8b',F13:'#1d5fd8',F14:'#d62828',F15:'#455a64',F16:'#1d5fd8'};
+const RT={
+F1:[['s',['Arabba','BecDeRoces','Campolongo','Arabba']]],
+F2:[['s',['Arabba','PortaVescovo','Arabba']],['s',['Arabba','BecDeRoces']]],
+F3:[['s',['Arabba','Pordoi','Belvedere','Canazei','Sella','Gralba','Selva','Dantercepies','Gardena','Colfosco','Corvara','Campolongo','Arabba']]],
+F4:[['s',['Arabba','Campolongo','Corvara','Colfosco','Gardena','Dantercepies','Selva','Ciampinoi','Gralba','Sella','Canazei','Belvedere','Pordoi','Arabba']]],
+F5:[['s',['Arabba','PortaVescovo','Padon','Fedaia','MalgaCiapela']],['l',['MalgaCiapela','Serauta','PuntaRocca']],['s',['PuntaRocca','Fedaia','MalgaCiapela']],['l',['MalgaCiapela','Padon']],['s',['Padon','Arabba']]],
+F6:[['s',['Arabba','Campolongo','Corvara','Pralongia','Sorega','SanCassiano','Armentarola']],['t',['Armentarola','Falzarego']],['l',['Falzarego','Lagazuoi']],['s',['Lagazuoi','Scotoni','Armentarola']],['h',['Armentarola','SanCassiano']],['s',['SanCassiano','Sorega','Pralongia','Corvara','Campolongo','Arabba']]],
+F7:[['s',['Arabba','PortaVescovo','Padon','MalgaCiapela']],['t',['MalgaCiapela','Alleghe']],['s',['Alleghe','Pescul']],['t',['Pescul','Fedare']],['s',['Fedare','CinqueTorri']],['t',['CinqueTorri','Falzarego']],['l',['Falzarego','Lagazuoi']],['s',['Lagazuoi','Scotoni','Armentarola']],['h',['Armentarola','SanCassiano']],['s',['SanCassiano','Sorega','Pralongia','Corvara','Campolongo','Arabba']]],
+F8:[['s',['Arabba','Campolongo','Corvara','LaVilla','SanCassiano','Pralongia','Corvara','Campolongo','Arabba']]],
+F9:[['s',['Arabba','Pordoi','Belvedere','Canazei','Belvedere','Pordoi','Arabba']]],
+F10:[['s',['Arabba','Pordoi','Belvedere','Canazei','Sella','Gralba','Ciampinoi','Selva']],['t',['Selva','Seceda']],['s',['Selva','Dantercepies','Gardena','Colfosco','Corvara','Campolongo','Arabba']]],
+F11:[['s',['Arabba','BecDeRoces','Campolongo','Corvara','Pralongia']]],
+F13:[['s',['Arabba','BecDeRoces','Campolongo']]],
+F14:[['l',['Arabba','PortaVescovo']],['s',['PortaVescovo','Arabba']]],
+F15:[['t',['Arabba','Campolongo','Corvara','LaVilla','Kron']]],
+F16:[['s',['Arabba','BecDeRoces','Campolongo','Arabba','PortaVescovo','Arabba']]]};
+const SC={F4:.86,F9:.97};const CEN=XY('Pordoi').map((v,i)=>i?v-90:v+60);
+let mapSel='F3';
+const poly=(arr,f)=>arr.map(([x,y],i)=>{if(f){x=CEN[0]+(x-CEN[0])*f;y=CEN[1]+(y-CEN[1])*f}return(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}).join('');
+const shape=(ll,fill,extra)=>`<path d="${ll.map(([a,o],i)=>(i?'L':'M')+((o-11.66)/0.44*1000).toFixed(1)+' '+((46.62-a)/0.23*757).toFixed(1)).join('')}Z" fill="${fill}" ${extra||''}/>`;
+function renderMap(){
+ const svg=document.getElementById('map');let h='<defs>';
+ for(const id in RT)h+=`<marker id="ar-${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M1 1L9 5L1 9z" fill="${RC[id]}"/></marker>`;
+ h+='</defs>';
+ h+=shape([[46.535,11.80],[46.540,11.825],[46.535,11.85],[46.522,11.862],[46.505,11.858],[46.493,11.84],[46.494,11.812],[46.505,11.795],[46.52,11.792]],'light-dark(#c3cad4,#3a4658)');
+ h+=shape([[46.533,11.715],[46.533,11.745],[46.521,11.752],[46.514,11.73],[46.52,11.712]],'light-dark(#c3cad4,#3a4658)');
+ h+=shape([[46.443,11.83],[46.446,11.86],[46.441,11.89],[46.432,11.897],[46.428,11.862],[46.433,11.832]],'light-dark(#fff,#cfdceb)','stroke="light-dark(#9fb3c8,#7c93ad)" stroke-width="1.5"');
+ h+=shape([[46.497,11.955],[46.500,11.975],[46.490,11.985],[46.486,11.962]],'light-dark(#c3cad4,#3a4658)');
+ const [lx,ly]=XY('Fedaia');h+=`<ellipse cx="${lx+22}" cy="${ly-6}" rx="26" ry="7" fill="light-dark(#9cc3e6,#2f5a85)"/>`;
+ const big=[['Sella',46.524,11.826],['Sassolungo',46.535,11.70],['Marmolada',46.445,11.80],['Col di Lana',46.481,11.968],['VAL BADIA',46.598,11.90],['VAL GARDENA',46.585,11.74],['VAL DI FASSA',46.455,11.72],['FODOM',46.455,11.985],['CORTINA →',46.535,12.075]];
+ for(const[t,a,o]of big)h+=`<text class="lbl big" x="${((o-11.66)/0.44*1000).toFixed(0)}" y="${((46.62-a)/0.23*757).toFixed(0)}" text-anchor="middle">${t}</text>`;
+ const order=Object.keys(RT).filter(k=>k!==mapSel);if(mapSel!=='all')order.push(mapSel);
+ for(const id of order){
+  const on=mapSel==='all'||mapSel===id,op=mapSel==='all'?.75:on?1:.18,col=on?RC[id]:'light-dark(#a7b2c0,#33445a)',f=SC[id]||1;
+  for(const[t,ks]of RT[id]){
+   const d=poly(pts(ks),f),w=on&&mapSel!=='all'?6:4;
+   const st=t==='s'?`stroke="${col}" stroke-width="${w}"${on?` marker-mid="url(#ar-${id})"`:''}`:t==='l'?`stroke="${col}" stroke-width="${w}" stroke-dasharray="1 9" stroke-linecap="round"`:t==='h'?`stroke="${on?'#8a5a2b':col}" stroke-width="${w}" stroke-dasharray="5 5"`:`stroke="${col}" stroke-width="3" stroke-dasharray="10 7"`;
+   h+=`<path d="${d}" fill="none" ${st} stroke-linejoin="round" stroke-linecap="round" opacity="${op}" data-map="${id}" style="cursor:pointer"><title>${id} – ${esc(get(id).n)}</title></path>`;
+  }
+ }
+ for(const k of LUNCH){const[x,y]=XY(k);h+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" rx="2.5" fill="#f08a1c" stroke="#fff" stroke-width="1.5"/>`}
+ for(const k in MP){if(LUNCH.includes(k)||k==='Kron')continue;const[x,y]=XY(k);h+=`<circle cx="${x}" cy="${y}" r="${k==='Arabba'?8:4}" fill="${k==='Arabba'?'#d62828':'var(--ink)'}" stroke="#fff" stroke-width="${k==='Arabba'?3:1.5}"/>`}
+ for(const[k,t,dx,dy,an,cl]of LB){const[x,y]=XY(k);h+=`<text class="lbl ${cl||''}" x="${(x+dx).toFixed(0)}" y="${(y+dy).toFixed(0)}" text-anchor="${an}">${t}</text>`}
+ svg.innerHTML=h;
+ document.getElementById('mapbar').innerHTML=`<button class="chip" data-map="all" aria-pressed="${mapSel==='all'}">Wszystkie</button>`+Object.keys(RT).map(id=>`<button class="chip" data-map="${id}" aria-pressed="${mapSel===id}" style="${mapSel===id?`background:${RC[id]};border-color:${RC[id]};color:#fff`:''}">${id}</button>`).join('');
+ const c=mapSel==='all'?null:get(mapSel);
+ document.getElementById('mapcap').innerHTML=c?`<b>${c.id} · ${esc(c.n)}</b><span style="color:var(--mut)">${esc(c.who)}</span><button class="chip" data-open="${c.id}">Otwórz fiszkę</button>`:'<span style="color:var(--mut)">Wszystkie trasy naraz – kliknij linię albo numer, żeby wyróżnić jedną. F12 i fiszki wieczorne nie mają trasy.</span>';
+}
+const syncMap=()=>{const id=pick(sel);if(RT[id]){mapSel=id;renderMap()}};
+mapSel=RT[pick(sel)]?pick(sel):'F3';
+renderWeek();renderFilters();renderGrid();renderMap();
+}
+</script>
+</body>
+</html>
